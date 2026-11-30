@@ -1,37 +1,66 @@
 "use client";
 
 import Link from "next/link";
-import { useAuth } from "@/lib/use-auth";
-import { Header } from "@/components/Header";
-import { Button } from "@/components/ui/button";
+import { ChevronRight, Disc3, Receipt } from "lucide-react";
+import { useAuth } from "@/lib/auth-context";
+import { AppShell } from "@/components/AppShell";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export default function Home() {
-  const { user, loading, signIn, signOut } = useAuth();
+  const { user, loading } = useAuth();
+  const firstName = user?.displayName?.split(" ")[0];
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <Header user={user} onSignOut={() => void signOut()} />
-      <main className="flex flex-1 flex-col items-center justify-center gap-6 p-6 text-center">
-        <p className="text-6xl">🏮🎡🏮</p>
-        <h1 className="text-4xl font-bold">Chinatown Gift Exchange</h1>
-        <p className="text-muted-foreground max-w-md">
-          Spin the wheel to find out who you&apos;re getting a gift for. Everyone gives one, everyone gets one, and nobody
-          draws themselves.
-        </p>
+    <AppShell title="Chinatown">
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 pb-12 pt-4 sm:px-6">
+        <section className="flex flex-col gap-2">
+          {loading ? (
+            <Skeleton className="h-11 w-56" />
+          ) : (
+            <h2 className="display-small">{firstName ? `Hi, ${firstName}` : "Welcome"}</h2>
+          )}
+          <p className="body-large text-on-surface-variant">Small tools for our friend group.</p>
+        </section>
 
-        {loading ? null : !user ? (
-          <Button size="lg" onClick={() => signIn().catch(() => {})}>
-            Sign in with Google
-          </Button>
-        ) : (
-          <div className="flex flex-col items-center gap-3">
-            <p className="text-sm">Got an invite link from your host? Just open it.</p>
-            <Button asChild variant="outline">
-              <Link href="/admin">I&apos;m the host →</Link>
-            </Button>
+        <section aria-labelledby="tools-heading" className="flex flex-col gap-3">
+          <h3 id="tools-heading" className="title-small text-on-surface-variant">
+            Tools
+          </h3>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Link
+              href="/wheel"
+              className="state-layer group flex min-h-40 flex-col justify-between gap-6 rounded-md bg-primary-container p-4 text-on-primary-container transition-shadow hover:shadow-elevation-1"
+            >
+              <div className="flex size-12 items-center justify-center rounded-md bg-primary text-on-primary">
+                <Disc3 className="size-6" aria-hidden />
+              </div>
+              <div className="flex items-end justify-between gap-2">
+                <div>
+                  <p className="title-large">Gift exchange</p>
+                  <p className="body-medium opacity-80">Spin to find out who you&apos;re buying for</p>
+                </div>
+                <ChevronRight className="size-6 shrink-0 transition-transform group-hover:translate-x-0.5" aria-hidden />
+              </div>
+            </Link>
+
+            <div
+              aria-disabled
+              className="flex min-h-40 flex-col justify-between gap-6 rounded-md border border-outline-variant p-4 text-on-surface/60"
+            >
+              <div className="flex items-start justify-between">
+                <div className="flex size-12 items-center justify-center rounded-md bg-surface-container-highest">
+                  <Receipt className="size-6" aria-hidden />
+                </div>
+                <span className="label-small rounded-xs bg-tertiary-container px-2 py-0.5 text-on-tertiary-container">Soon</span>
+              </div>
+              <div>
+                <p className="title-large">Split the bill</p>
+                <p className="body-medium">Track who paid what and settle up</p>
+              </div>
+            </div>
           </div>
-        )}
-      </main>
-    </div>
+        </section>
+      </div>
+    </AppShell>
   );
 }

@@ -1,26 +1,31 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useAuth } from "@/lib/use-auth";
+import { CircleAlert, DoorClosed, SearchX, Timer, UserRound } from "lucide-react";
+import { useAuth } from "@/lib/auth-context";
 import { useRoom } from "@/lib/use-room";
 import { apiPost, errorMessage } from "@/lib/api";
-import { Header } from "@/components/Header";
-import { Lobby } from "@/components/Lobby";
+import { AppShell } from "@/components/AppShell";
+import { EmptyState, SignInButton } from "@/components/States";
+import { Lobby, LobbySkeleton } from "@/components/Lobby";
 import { SpinView } from "@/components/SpinView";
 import { SpinProgress } from "@/components/SpinProgress";
 import { HostPanel } from "@/components/HostPanel";
 import { Board } from "@/components/Board";
 import { Button } from "@/components/ui/button";
 
-function Centered({ children }: { children: React.ReactNode }) {
-  return <div className="flex flex-1 flex-col items-center justify-center gap-4 p-6 text-center">{children}</div>;
-}
+const backToWheel = (
+  <Button asChild variant="tonal">
+    <Link href="/wheel">Back to gift exchange</Link>
+  </Button>
+);
 
 export function RoomClient() {
   const { id } = useParams<{ id: string }>();
-  const { user, loading: authLoading, signIn, signOut } = useAuth();
-  const { room, participants, loading, error } = useRoom(user ? id : null);
+  const { user, loading: authLoading } = useAuth();
+  const { room, participants, loading, error, deleted } = useRoom(user ? id : null);
   const [holding, setHolding] = useState(false);
   const [joinError, setJoinError] = useState<string | null>(null);
   const autoJoinTried = useRef<string | null>(null);
@@ -29,7 +34,7 @@ export function RoomClient() {
   const me = user ? participants.find((p) => p.uid === user.uid) : undefined;
 
   // Auto-join once when a guest opens the invite link. (The host is added at room creation
-  // if they chose to play; otherwise they use "Join as a player".) If they later leave,
+  // if they chose to take part; otherwise they use "Take part".) If they later leave,
   // they get a manual "Join" button instead of being pulled back in.
   useEffect(() => {
     if (!user || !room || loading || isHost || me) return;
@@ -41,61 +46,71 @@ export function RoomClient() {
 
   let body: React.ReactNode;
 
-  if (authLoading) {
-    body = <Centered>Loading…</Centered>;
+  if (authLoading || (user && loading)) {
+    body = <LobbySkeleton />;
   } else if (!user) {
     body = (
-      <Centered>
-        <p className="text-5xl">🏮🎁🏮</p>
-        <h1 className="text-2xl font-bold">You&apos;re invited to a gift exchange!</h1>
-        <p className="text-muted-foreground">Sign in with Google to join the lobby.</p>
-        <Button size="lg" onClick={() => signIn().catch(() => {})}>
-          Sign in with Google
-        </Button>
-      </Centered>
+      <EmptyState icon={UserRound} title="You're invited" action={<SignInButton />}>
+        Sign in with Google to join this gift exchange.
+      </EmptyState>
     );
   } else if (error) {
-    body = <Centered>Couldn&apos;t load the room: {error}</Centered>;
-  } else if (loading) {
-    body = <Centered>Loading room…</Centered>;
+    body = (
+      <EmptyState icon={CircleAlert} title="Couldn't load the room" action={backToWheel}>
+        {error}
+      </EmptyState>
+    );
   } else if (!room) {
-    body = <Centered>This room doesn&apos;t exist. Check the link with your host.</Centered>;
+    body = deleted ? (
+      <EmptyState icon={DoorClosed} title="This room was deleted" action={backToWheel}>
+        The host removed this room.
+      </EmptyState>
+    ) : (
+      <EmptyState icon={SearchX} title="Room not found" action={backToWheel}>
+        Check the invite link with your host. It may have been deleted.
+      </EmptyState>
+    );
   } else if (room.status === "lobby") {
     body = <Lobby roomId={id} room={room} participants={participants} userUid={user.uid} isHost={isHost} joinError={joinError} />;
   } else if (room.status === "done" && !holding) {
     // Only reachable when EVERYONE has spun and everyone has been picked (enforced on the server).
     body = (
-      <div className="flex flex-col gap-4 p-4">
-        <Board participants={participants} meUid={user.uid} roomName={room.name} />
+      <div className="flex flex-col gap-6 px-4 pb-12 pt-2">
+        <Board participants={participants} meUid={user.uid} />
         {isHost && <HostPanel roomId={id} />}
       </div>
     );
   } else if (me) {
     // Spinning (or done, but I'm still looking at my own wheel result).
     body = (
-      <div className="flex flex-col gap-2 pb-6">
+      <div className="flex flex-col gap-4 pb-12">
         <SpinView roomId={id} participants={participants} me={me} roomDone={room.status === "done"} onHoldChange={setHolding} />
-        {isHost && <HostPanel roomId={id} />}
+        {isHost && (
+          <div className="px-4">
+            <HostPanel roomId={id} />
+          </div>
+        )}
       </div>
     );
   } else if (isHost) {
-    // Host who isn't playing: watch progress.
+    // Host who isn't taking part: watch progress.
     body = (
-      <div className="mx-auto flex w-full max-w-4xl flex-col items-center gap-4 p-4">
-        <h1 className="text-xl font-semibold">Waiting for everyone to spin…</h1>
+      <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-4 pb-12 pt-2">
+        <div>
+          <h2 className="headline-small">Spinning in progress</h2>
+          <p className="body-medium text-on-surface-variant">Results appear when the last person spins.</p>
+        </div>
         <SpinProgress participants={participants} />
         <HostPanel roomId={id} />
       </div>
     );
   } else {
-    // Opened the link after the host already started.
-    body = <Centered>This room has already started, so you can&apos;t join now.</Centered>;
+    body = (
+      <EmptyState icon={Timer} title="Already started" action={backToWheel}>
+        This gift exchange started before you joined, so you can&apos;t take part.
+      </EmptyState>
+    );
   }
 
-  return (
-    <div className="flex min-h-screen flex-col">
-      <Header user={user} onSignOut={() => void signOut()} />
-      <main className="flex flex-1 flex-col">{body}</main>
-    </div>
-  );
+  return <AppShell title={room?.name ?? "Gift exchange"}>{body}</AppShell>;
 }

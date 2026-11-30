@@ -4,26 +4,34 @@ import { cva, type VariantProps } from "class-variance-authority";
 
 import { cn } from "@/lib/utils";
 
+/**
+ * Material 3 common buttons: filled, tonal, outlined, text, elevated (+ error for destructive).
+ * Full-rounded, 40dp tall, label-large text, state layer for hover/focus/press.
+ */
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-all disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 aria-invalid:border-destructive",
+  "state-layer inline-flex shrink-0 cursor-pointer select-none items-center justify-center gap-2 rounded-full label-large whitespace-nowrap transition-[box-shadow,background-color,color] duration-200 ease-standard disabled:pointer-events-none disabled:cursor-default [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-[18px]",
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground shadow-xs hover:bg-primary/90",
-        destructive: "bg-destructive text-white shadow-xs hover:bg-destructive/90 focus-visible:ring-destructive/20",
-        outline: "border bg-background shadow-xs hover:bg-accent hover:text-accent-foreground",
-        secondary: "bg-secondary text-secondary-foreground shadow-xs hover:bg-secondary/80",
-        ghost: "hover:bg-accent hover:text-accent-foreground",
-        link: "text-primary underline-offset-4 hover:underline",
+        filled:
+          "bg-primary text-on-primary hover:shadow-elevation-1 disabled:bg-on-surface/12 disabled:text-on-surface/38",
+        tonal:
+          "bg-secondary-container text-on-secondary-container hover:shadow-elevation-1 disabled:bg-on-surface/12 disabled:text-on-surface/38",
+        outlined:
+          "border border-outline text-primary disabled:border-on-surface/12 disabled:text-on-surface/38",
+        text: "text-primary disabled:text-on-surface/38",
+        elevated:
+          "bg-surface-container-low text-primary shadow-elevation-1 hover:shadow-elevation-2 disabled:bg-on-surface/12 disabled:text-on-surface/38 disabled:shadow-none",
+        error: "bg-error text-on-error hover:shadow-elevation-1 disabled:bg-on-surface/12 disabled:text-on-surface/38",
+        errorText: "text-error disabled:text-on-surface/38",
       },
       size: {
-        default: "h-9 px-4 py-2 has-[>svg]:px-3",
-        sm: "h-8 rounded-md gap-1.5 px-3 has-[>svg]:px-2.5",
-        lg: "h-10 rounded-md px-6 has-[>svg]:px-4",
-        icon: "size-9",
+        sm: "h-8 px-3",
+        default: "h-10 px-6 has-[>svg]:pl-4",
+        lg: "h-14 px-8 title-medium has-[>svg]:pl-6 [&_svg:not([class*='size-'])]:size-6",
       },
     },
-    defaultVariants: { variant: "default", size: "default" },
+    defaultVariants: { variant: "filled", size: "default" },
   },
 );
 
@@ -38,4 +46,28 @@ function Button({
   return <Comp data-slot="button" className={cn(buttonVariants({ variant, size, className }))} {...props} />;
 }
 
-export { Button, buttonVariants };
+/** Material 3 icon button (40dp, 24dp icon). Always pass an aria-label. */
+const iconButtonVariants = cva(
+  "state-layer inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors duration-200 ease-standard disabled:pointer-events-none disabled:text-on-surface/38 [&_svg]:size-6 [&_svg]:pointer-events-none",
+  {
+    variants: {
+      variant: {
+        standard: "text-on-surface-variant",
+        filled: "bg-primary text-on-primary disabled:bg-on-surface/12",
+        tonal: "bg-secondary-container text-on-secondary-container disabled:bg-on-surface/12",
+        outlined: "border border-outline text-on-surface-variant",
+      },
+    },
+    defaultVariants: { variant: "standard" },
+  },
+);
+
+function IconButton({
+  className,
+  variant,
+  ...props
+}: React.ComponentProps<"button"> & VariantProps<typeof iconButtonVariants> & { "aria-label": string }) {
+  return <button type="button" className={cn(iconButtonVariants({ variant, className }))} {...props} />;
+}
+
+export { Button, buttonVariants, IconButton };

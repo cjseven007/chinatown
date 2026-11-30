@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { collection, doc, onSnapshot, orderBy, query } from "firebase/firestore";
-import { db } from "@/lib/firebase-client";
+import { getDb } from "@/lib/firebase-client";
 import type { Participant, Room } from "@/lib/types";
 
 /** Live room + participants. Pass null to stay idle (e.g. before sign-in). */
@@ -12,13 +12,17 @@ export function useRoom(roomId: string | null) {
   const [roomLoaded, setRoomLoaded] = useState(false);
   const [partsLoaded, setPartsLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [deleted, setDeleted] = useState(false); // existed earlier in this session, then got deleted
 
   useEffect(() => {
     if (!roomId) return;
+    let existed = false;
 
     const unsubRoom = onSnapshot(
-      doc(db, "rooms", roomId),
+      doc(getDb(), "rooms", roomId),
       (snap) => {
+        if (snap.exists()) existed = true;
+        else if (existed) setDeleted(true);
         setRoom(snap.exists() ? ({ id: snap.id, ...snap.data() } as Room) : null);
         setRoomLoaded(true);
       },
@@ -26,7 +30,7 @@ export function useRoom(roomId: string | null) {
     );
 
     const unsubParts = onSnapshot(
-      query(collection(db, "rooms", roomId, "participants"), orderBy("joinedAt")),
+      query(collection(getDb(), "rooms", roomId, "participants"), orderBy("joinedAt")),
       (snap) => {
         setParticipants(
           snap.docs.map((d) => {
@@ -51,5 +55,5 @@ export function useRoom(roomId: string | null) {
     };
   }, [roomId]);
 
-  return { room, participants, loading: !(roomLoaded && partsLoaded) && !error, error };
+  return { room, participants, loading: !(roomLoaded && partsLoaded) && !error, error, deleted };
 }

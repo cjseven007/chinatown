@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowRight, Disc3 } from "lucide-react";
 import { toast } from "sonner";
 import { apiPost, errorMessage } from "@/lib/api";
 import type { Participant, SpinResponse } from "@/lib/types";
 import { Wheel, type WheelHandle, type WheelSlice } from "@/components/Wheel";
 import { SpinProgress } from "@/components/SpinProgress";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 type Props = {
   roomId: string;
@@ -107,44 +107,50 @@ export function SpinView({ roomId, participants, me, roomDone, onHoldChange }: P
   const othersLeft = participants.filter((p) => !p.receiverUid).length;
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 p-4 md:flex-row md:items-start">
-      <Card className="flex-1">
-        <CardHeader>
-          <CardTitle className="text-center text-xl">Spin to find your giftee 🎁</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col items-center gap-6">
-          <Wheel
-            ref={wheelRef}
-            slices={slices}
-            highlightId={phase === "revealed" ? result?.uid : alreadySpun ? me.receiverUid : null}
-          />
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 px-4 pt-2 md:flex-row md:items-start">
+      <section
+        aria-label="Your spin"
+        className="flex flex-1 flex-col items-center gap-6 rounded-lg bg-surface-container-low px-4 py-6"
+      >
+        <div className="text-center">
+          <h2 className="headline-small">{shownName ? "Your result" : "Your turn"}</h2>
+          <p className="body-medium text-on-surface-variant">
+            {shownName
+              ? "Keep it a surprise until the exchange!"
+              : "Spin once to find out who you're buying a gift for."}
+          </p>
+        </div>
 
-          {shownName ? (
-            <div className="text-center" aria-live="polite">
-              <p className="text-muted-foreground text-sm">You&apos;re giving a gift to</p>
-              <p className="text-primary text-3xl font-bold">{shownName}</p>
-              {roomDone ? (
-                <Button className="mt-4" onClick={() => onHoldChange(false)}>
-                  See the board
-                </Button>
-              ) : (
-                <p className="text-muted-foreground mt-2 text-sm">
-                  Waiting for {othersLeft} more {othersLeft === 1 ? "person" : "people"} to spin…
-                </p>
-              )}
+        <Wheel
+          ref={wheelRef}
+          slices={slices}
+          size={320}
+          highlightId={phase === "revealed" ? result?.uid : alreadySpun ? me.receiverUid : null}
+        />
+
+        {shownName ? (
+          <div className="flex flex-col items-center gap-3 text-center" aria-live="polite">
+            <div>
+              <p className="body-medium text-on-surface-variant">You&apos;re buying a gift for</p>
+              <p className="display-small text-primary">{shownName}</p>
             </div>
-          ) : (
-            <Button
-              size="lg"
-              className="h-12 w-44 text-lg"
-              onClick={handleSpin}
-              disabled={phase !== "idle" || eligibleSlices.length === 0}
-            >
-              {phase === "spinning" ? "Spinning…" : "Spin!"}
-            </Button>
-          )}
-        </CardContent>
-      </Card>
+            {roomDone ? (
+              <Button onClick={() => onHoldChange(false)}>
+                See all results <ArrowRight />
+              </Button>
+            ) : (
+              <p className="body-medium text-on-surface-variant">
+                Waiting for {othersLeft} more {othersLeft === 1 ? "person" : "people"} to spin
+              </p>
+            )}
+          </div>
+        ) : (
+          <Button size="lg" className="min-w-44" onClick={handleSpin} disabled={phase !== "idle" || eligibleSlices.length === 0}>
+            <Disc3 className={phase === "spinning" ? "animate-spin" : undefined} />
+            {phase === "spinning" ? "Spinning…" : "Spin"}
+          </Button>
+        )}
+      </section>
 
       <SpinProgress participants={participants} meUid={me.uid} />
     </div>
@@ -154,5 +160,5 @@ export function SpinView({ roomId, participants, me, roomDone, onHoldChange }: P
 async function celebrate() {
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const { default: confetti } = await import("canvas-confetti"); // loaded only in the browser
-  confetti({ particleCount: 160, spread: 85, origin: { y: 0.6 }, colors: ["#d62828", "#f77f00", "#fcbf49", "#eae2b7"] });
+  confetti({ particleCount: 90, spread: 70, origin: { y: 0.55 }, colors: ["#962216", "#fbdfa6", "#ffdad4", "#705c2e"] });
 }

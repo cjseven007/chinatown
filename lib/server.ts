@@ -1,5 +1,6 @@
 // SERVER ONLY helpers for the API routes.
 import { NextResponse } from "next/server";
+import { unstable_rethrow } from "next/navigation";
 import { FieldValue, type DocumentReference, type Transaction } from "firebase-admin/firestore";
 import type { DecodedIdToken } from "firebase-admin/auth";
 import { getAdminAuth, getAdminDb } from "@/lib/firebase-admin";
@@ -20,6 +21,9 @@ export function withErrors<A extends unknown[]>(handler: (req: Request, ...args:
     try {
       return await handler(req, ...args);
     } catch (err) {
+      // Let Next.js's own control-flow errors through (e.g. "this route is dynamic, don't
+      // prerender it"); swallowing them would cache an error response at build time.
+      unstable_rethrow(err);
       if (err instanceof HttpError) {
         return NextResponse.json({ error: err.message }, { status: err.status });
       }
@@ -42,15 +46,17 @@ export async function requireUser(req: Request): Promise<DecodedIdToken> {
 }
 
 /** Only emails listed in ADMIN_EMAILS can create rooms. */
-export function requireHostAccount(user: DecodedIdToken) {
+export function isHostAccount(user: DecodedIdToken): boolean {
   const allowed = (process.env.ADMIN_EMAILS ?? "")
     .split(",")
     .map((e) => e.trim().toLowerCase())
     .filter(Boolean);
   const email = user.email?.toLowerCase();
-  if (!email || !user.email_verified || !allowed.includes(email)) {
-    throw new HttpError(403, "Only the host can create rooms.");
-  }
+  return !!email && !!user.email_verified && allowed.includes(email);
+}
+
+export function requireHostAccount(user: DecodedIdToken) {
+  if (!isHostAccount(user)) throw new HttpError(403, "Only hosts can create rooms.");
 }
 
 export async function readJson(req: Request): Promise<Record<string, unknown>> {

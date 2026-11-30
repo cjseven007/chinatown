@@ -1,13 +1,21 @@
 "use client";
 
-import { auth } from "@/lib/firebase-client";
+import { getClientAuth } from "@/lib/firebase-client";
 
 /**
- * POST to one of our API routes with the user's Firebase ID token.
+ * Call one of our API routes with the user's Firebase ID token.
  * Throws an Error with a friendly message on failure (including a 15s timeout).
  */
-export async function apiPost<T = unknown>(path: string, body?: unknown): Promise<T> {
-  const user = auth.currentUser;
+export function apiPost<T = unknown>(path: string, body?: unknown): Promise<T> {
+  return apiRequest<T>("POST", path, body);
+}
+
+export function apiDelete<T = unknown>(path: string): Promise<T> {
+  return apiRequest<T>("DELETE", path);
+}
+
+async function apiRequest<T>(method: "POST" | "DELETE", path: string, body?: unknown): Promise<T> {
+  const user = getClientAuth().currentUser;
   if (!user) throw new Error("You're signed out. Please sign in again.");
   const token = await user.getIdToken();
 
@@ -15,7 +23,7 @@ export async function apiPost<T = unknown>(path: string, body?: unknown): Promis
   const timer = setTimeout(() => controller.abort(), 15_000);
   try {
     const res = await fetch(path, {
-      method: "POST",
+      method,
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: controller.signal,

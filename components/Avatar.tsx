@@ -17,18 +17,18 @@ export function Avatar({ name, src, className }: { name: string; src: string | n
       // eslint-disable-next-line @next/next/no-img-element -- Google profile photos; next/image would need remotePatterns
       <img
         src={src}
-        alt={name}
+        alt=""
         referrerPolicy="no-referrer" // Google photos often refuse requests that send a referrer
         onError={() => setBroken(true)}
-        className={cn("size-10 shrink-0 rounded-full object-cover ring-2 ring-white", className)}
+        className={cn("size-10 shrink-0 rounded-full object-cover", className)}
       />
     );
   }
   return (
     <div
-      aria-label={name}
+      aria-hidden
       className={cn(
-        "bg-secondary text-secondary-foreground flex size-10 shrink-0 items-center justify-center rounded-full text-sm font-semibold ring-2 ring-white",
+        "flex size-10 shrink-0 items-center justify-center rounded-full bg-primary-container label-large text-on-primary-container",
         className,
       )}
     >

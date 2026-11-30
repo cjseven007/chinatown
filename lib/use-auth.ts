@@ -1,26 +1,2 @@
-"use client";
-
-import { useEffect, useState } from "react";
-import { onAuthStateChanged, signInWithPopup, signOut, type User } from "firebase/auth";
-import { auth, googleProvider } from "@/lib/firebase-client";
-
-export function useAuth() {
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(
-    () =>
-      onAuthStateChanged(auth, (u) => {
-        setUser(u);
-        setLoading(false);
-      }),
-    [],
-  );
-
-  return {
-    user,
-    loading,
-    signIn: () => signInWithPopup(auth, googleProvider),
-    signOut: () => signOut(auth),
-  };
-}
+// Kept for import compatibility; the auth state now lives in a single provider.
+export { useAuth } from "@/lib/auth-context";

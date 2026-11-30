@@ -1,6 +1,12 @@
 "use client";
 
-import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef } from "react";
+import {
+  forwardRef,
+  useEffect,
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+} from "react";
 
 export type WheelSlice = { id: string; label: string };
 
@@ -29,17 +35,36 @@ const MIN_EXTRA_TURNS = 3; // full turns the wheel makes while slowing down
 const MIN_DECEL_SECONDS = 3;
 const MAX_DECEL_SECONDS = 6.5;
 
-const PASTELS = ["#FFB5C2", "#FFD6A5", "#FDFFB6", "#CAFFBF", "#9BF6FF", "#A0C4FF", "#BDB2FF", "#FFC6FF"];
+/** Slice colors cycle through Material 3 container roles (fill + matching "on" color for text). */
+const SLICE_ROLES = [
+  {
+    fill: "var(--md-primary-container)",
+    text: "var(--md-on-primary-container)",
+  },
+  {
+    fill: "var(--md-tertiary-container)",
+    text: "var(--md-on-tertiary-container)",
+  },
+  {
+    fill: "var(--md-secondary-container)",
+    text: "var(--md-on-secondary-container)",
+  },
+  {
+    fill: "var(--md-surface-container-highest)",
+    text: "var(--md-on-surface-variant)",
+  },
+];
 
 const mod = (n: number, m: number) => ((n % m) + m) % m;
-const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
+const clamp = (n: number, lo: number, hi: number) =>
+  Math.min(hi, Math.max(lo, n));
 const rad = (deg: number) => (deg * Math.PI) / 180;
 
-function sliceColor(i: number, n: number) {
-  let idx = i % PASTELS.length;
-  // Don't let the last slice have the same color as the first one (they sit next to each other).
-  if (n > 1 && i === n - 1 && idx === 0) idx = 3;
-  return PASTELS[idx];
+function sliceRole(i: number, n: number) {
+  let idx = i % SLICE_ROLES.length;
+  // Don't let the last slice share a color with the first one (they sit next to each other).
+  if (n > 1 && i === n - 1 && idx === 0) idx = 2;
+  return SLICE_ROLES[idx];
 }
 
 function truncate(label: string, max: number) {
@@ -47,7 +72,10 @@ function truncate(label: string, max: number) {
 }
 
 function prefersReducedMotion() {
-  return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  return (
+    typeof window !== "undefined" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
 }
 
 export const Wheel = forwardRef<WheelHandle, WheelProps>(function Wheel(
@@ -80,7 +108,8 @@ export const Wheel = forwardRef<WheelHandle, WheelProps>(function Wheel(
   useImperativeHandle(ref, () => {
     // We rotate the DOM node directly (not via React state) so 60fps doesn't cause 60 re-renders/sec.
     const apply = () => {
-      if (rotorRef.current) rotorRef.current.style.transform = `rotate(${angle.current}deg)`;
+      if (rotorRef.current)
+        rotorRef.current.style.transform = `rotate(${angle.current}deg)`;
     };
     const cancel = () => {
       if (raf.current !== null) cancelAnimationFrame(raf.current);
@@ -118,7 +147,9 @@ export const Wheel = forwardRef<WheelHandle, WheelProps>(function Wheel(
         // Ease-out cubic: θ(t) = from + travel·(1-(1-t)³). Its starting speed is 3·travel/duration,
         // so picking duration = 3·travel/v0 makes the slow-down continue smoothly from the current speed.
         const v0 = Math.max(speed.current, MAX_SPEED * 0.6);
-        const duration = reduced ? 0.4 : clamp((3 * travel) / v0, MIN_DECEL_SECONDS, MAX_DECEL_SECONDS);
+        const duration = reduced
+          ? 0.4
+          : clamp((3 * travel) / v0, MIN_DECEL_SECONDS, MAX_DECEL_SECONDS);
         const t0 = performance.now();
 
         const tick = (now: number) => {
@@ -184,82 +215,144 @@ export const Wheel = forwardRef<WheelHandle, WheelProps>(function Wheel(
   const maxChars = n <= 6 ? 14 : n <= 12 ? 11 : 8;
 
   return (
-    <div className="relative mx-auto select-none" style={{ width: size, height: size, maxWidth: "100%" }}>
+    <div
+      className="relative mx-auto select-none"
+      style={{ width: size, height: size, maxWidth: "100%" }}
+    >
       {/* Pointer (does not rotate) */}
-      <div className="absolute left-1/2 -top-2 z-10 -translate-x-1/2 drop-shadow" aria-hidden>
-        <svg width="30" height="36" viewBox="0 0 30 36">
-          <path d="M2 0 H28 L15 34 Z" fill="#1f2937" stroke="white" strokeWidth="2" strokeLinejoin="round" />
+      <div
+        className="absolute left-1/2 -top-1 z-10 -translate-x-1/2"
+        aria-hidden
+      >
+        <svg width="28" height="34" viewBox="0 0 28 34">
+          <path
+            d="M3 1 H25 Q27 1 26 3 L15.5 31 Q14 34 12.5 31 L2 3 Q1 1 3 1 Z"
+            style={{ fill: "var(--md-primary)", stroke: "var(--md-surface)" }}
+            strokeWidth="2"
+          />
         </svg>
       </div>
 
-      <div ref={rotorRef} className="aspect-square w-full will-change-transform">
-        <svg viewBox="-106 -106 212 212" className="h-full w-full drop-shadow-lg" role="img" aria-label="Gift wheel">
-          <circle r={105} fill="#1f2937" />
+      {/* Clip to a circle: a rotated square's bounding box is wider than the wheel and would
+          cause sideways scrolling on phones. */}
+      <div className="aspect-square w-full overflow-hidden rounded-full">
+        <div
+          ref={rotorRef}
+          className="aspect-square w-full will-change-transform"
+        >
+          <svg
+            viewBox="-106 -106 212 212"
+            className="h-full w-full"
+            role="img"
+            aria-label="Gift wheel"
+          >
+            <circle
+              r={105}
+              style={{ fill: "var(--md-surface-container-highest)" }}
+            />
 
-          {n === 0 && (
-            <>
-              <circle r={r} fill="#e5e7eb" />
-              <text y={-50} textAnchor="middle" fontSize={10} fill="#6b7280">
+            {n === 0 && (
+              <text
+                y={-50}
+                textAnchor="middle"
+                fontSize={10}
+                style={{ fill: "var(--md-on-surface-variant)" }}
+              >
                 No one left
               </text>
-            </>
-          )}
+            )}
 
-          {/* Edge case: 1 slice — an SVG arc can't draw a full 360°, so draw a circle. */}
-          {n === 1 && (
-            <>
-              <circle r={r} fill={sliceColor(0, 1)} stroke={highlightId === slices[0].id ? "#111827" : "white"} strokeWidth={highlightId === slices[0].id ? 3 : 1} />
-              <text y={-55} textAnchor="middle" dominantBaseline="central" fontSize={12} fontWeight={600} fill="#1f2937">
-                {truncate(slices[0].label, 16)}
-              </text>
-            </>
-          )}
+            {/* Edge case: 1 slice — an SVG arc can't draw a full 360°, so draw a circle. */}
+            {n === 1 && (
+              <>
+                <circle
+                  r={r}
+                  style={{
+                    fill: sliceRole(0, 1).fill,
+                    stroke:
+                      highlightId === slices[0].id
+                        ? "var(--md-primary)"
+                        : "none",
+                  }}
+                  strokeWidth={3}
+                />
+                <text
+                  y={-55}
+                  textAnchor="middle"
+                  dominantBaseline="central"
+                  fontSize={12}
+                  fontWeight={500}
+                  style={{ fill: sliceRole(0, 1).text }}
+                >
+                  {truncate(slices[0].label, 16)}
+                </text>
+              </>
+            )}
 
-          {n > 1 &&
-            slices.map((s, i) => {
-              const seg = 360 / n;
-              const a0 = i * seg;
-              const a1 = (i + 1) * seg;
-              const x0 = r * Math.sin(rad(a0));
-              const y0 = -r * Math.cos(rad(a0));
-              const x1 = r * Math.sin(rad(a1));
-              const y1 = -r * Math.cos(rad(a1));
-              const mid = a0 + seg / 2;
-              const flip = mid > 180; // keep text on the left half from being upside down
-              const isWinner = s.id === highlightId;
-              return (
-                <g key={s.id}>
-                  <path
-                    d={`M0 0 L${x0} ${y0} A${r} ${r} 0 ${seg > 180 ? 1 : 0} 1 ${x1} ${y1} Z`}
-                    fill={sliceColor(i, n)}
-                    stroke={isWinner ? "#111827" : "white"}
-                    strokeWidth={isWinner ? 3 : 1}
-                  >
-                    <title>{s.label}</title>
-                  </path>
-                  <g transform={`rotate(${mid - 90})`}>
-                    <text
-                      x={r * 0.6}
-                      y={0}
-                      textAnchor="middle"
-                      dominantBaseline="central"
-                      fontSize={fontSize}
-                      fontWeight={600}
-                      fill="#1f2937"
-                      transform={flip ? `rotate(180 ${r * 0.6} 0)` : undefined}
+            {n > 1 &&
+              slices.map((s, i) => {
+                const seg = 360 / n;
+                const a0 = i * seg;
+                const a1 = (i + 1) * seg;
+                const x0 = r * Math.sin(rad(a0));
+                const y0 = -r * Math.cos(rad(a0));
+                const x1 = r * Math.sin(rad(a1));
+                const y1 = -r * Math.cos(rad(a1));
+                const mid = a0 + seg / 2;
+                const flip = mid > 180; // keep text on the left half from being upside down
+                const role = sliceRole(i, n);
+                return (
+                  <g key={s.id}>
+                    <path
+                      d={`M0 0 L${x0} ${y0} A${r} ${r} 0 ${seg > 180 ? 1 : 0} 1 ${x1} ${y1} Z`}
+                      style={{ fill: role.fill, stroke: "var(--md-surface)" }}
+                      strokeWidth={1.5}
                     >
-                      {truncate(s.label, maxChars)}
-                    </text>
+                      <title>{s.label}</title>
+                    </path>
+                    <g transform={`rotate(${mid - 90})`}>
+                      <text
+                        x={r * 0.6}
+                        y={0}
+                        textAnchor="middle"
+                        dominantBaseline="central"
+                        fontSize={fontSize}
+                        fontWeight={500}
+                        style={{ fill: role.text }}
+                        transform={
+                          flip ? `rotate(180 ${r * 0.6} 0)` : undefined
+                        }
+                      >
+                        {truncate(s.label, maxChars)}
+                      </text>
+                    </g>
                   </g>
-                </g>
-              );
-            })}
+                );
+              })}
 
-          <circle r={13} fill="white" stroke="#1f2937" strokeWidth={3} />
-          <text textAnchor="middle" dominantBaseline="central" fontSize={12}>
-            🎁
-          </text>
-        </svg>
+            {/* Winner outline drawn last so it sits on top of the neighbouring slices */}
+            {n > 1 &&
+              highlightId &&
+              slices.map((s, i) => {
+                if (s.id !== highlightId) return null;
+                const seg = 360 / n;
+                const a0 = i * seg;
+                const a1 = (i + 1) * seg;
+                return (
+                  <path
+                    key="winner"
+                    d={`M0 0 L${r * Math.sin(rad(a0))} ${-r * Math.cos(rad(a0))} A${r} ${r} 0 ${seg > 180 ? 1 : 0} 1 ${r * Math.sin(rad(a1))} ${-r * Math.cos(rad(a1))} Z`}
+                    style={{ fill: "none", stroke: "var(--md-primary)" }}
+                    strokeWidth={3}
+                    strokeLinejoin="round"
+                  />
+                );
+              })}
+
+            <circle r={16} style={{ fill: "var(--md-surface)" }} />
+            <circle r={7} style={{ fill: "var(--md-primary)" }} />
+          </svg>
+        </div>
       </div>
     </div>
   );

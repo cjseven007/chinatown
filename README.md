@@ -1,6 +1,8 @@
-# 🏮 Chinatown: Gift Exchange Spin the Wheel
+# Chinatown
 
-The host creates a room and shares the link. Friends sign in with Google and wait in the lobby. When the host presses **Start**, everyone spins a wheel to find out who they're buying a gift for.
+A small app for our friend group. Features live behind the hamburger menu; the first one is a **gift exchange wheel**, with **split the bill** planned next.
+
+**Gift exchange:** the host creates a room and shares the link. Friends sign in with Google and wait in the lobby. When the host presses **Start**, everyone spins a wheel to find out who they're buying a gift for.
 
 **Rules the server guarantees**
 - Nobody draws themselves.
@@ -45,13 +47,14 @@ npm run dev                        # http://localhost:3000
 
 ## 4. How to use
 
-1. Open `/admin`, sign in, and create a room (tick "I'm playing too" if you're in the exchange).
-2. Copy the invite link and send it to the group chat.
-3. Friends open the link and sign in with Google. They join the lobby automatically.
-4. Optional: **Lock room** stops anyone new from joining. You can also remove people with the 👤− button.
-5. Press **Start spinning**. The player list is now frozen.
+1. Open the menu → **My rooms** (`/wheel/host`, only visible to `ADMIN_EMAILS` accounts) → **New room**.
+2. Copy or share the invite link and send it to the group chat.
+3. Friends open the link (or paste it into the search bar on **Gift exchange**) and sign in. They join the lobby automatically.
+4. Optional: **Lock** stops anyone new from joining. You can also remove people from the player list.
+5. Press **Start**. The player list is now frozen.
 6. Everyone presses **Spin!** The board appears once the last person has spun.
 7. Made a mistake? **Reset room** wipes the results and goes back to the lobby.
+8. Done with a room? Delete it from **My rooms** (trash icon). This also deletes every result in it.
 
 ---
 
@@ -59,33 +62,47 @@ npm run dev                        # http://localhost:3000
 
 ```
 app/
-  page.tsx                      Landing page
-  admin/page.tsx                Create rooms + list your rooms (host)
+  page.tsx                      Home: list of tools
+  wheel/page.tsx                Gift exchange home: paste-a-link search bar, how it works
+  wheel/host/page.tsx           My rooms (host): list, create (FAB + dialog), copy link, delete
   room/[id]/page.tsx            Suspense wrapper → components/RoomClient.tsx
-  api/rooms/route.ts            POST create room            (host account only)
-  api/rooms/[id]/join           POST join lobby             (lobby, not locked)
-  api/rooms/[id]/leave          POST leave lobby            (lobby only)
-  api/rooms/[id]/kick           POST remove a player        (room host, lobby only)
-  api/rooms/[id]/lock           POST lock / unlock          (room host, lobby only)
-  api/rooms/[id]/start          POST start spinning         (room host, ≥ 2 players)
-  api/rooms/[id]/spin           POST spin (the matching logic)
-  api/rooms/[id]/reset          POST wipe results → lobby   (room host)
+  api/me                        GET  am I a host?
+  api/rooms                     POST create room            (host account only)
+  api/rooms/[id]                DELETE room + its players   (room host)
+  api/rooms/[id]/join|leave|kick|lock|start|spin|reset      (see the comments in each file)
 components/
-  RoomClient.tsx                Decides which screen to show (lobby / wheel / board)
-  Lobby.tsx                     Live player list, invite link, host controls
-  SpinView.tsx                  Wheel screen + server call
-  Wheel.tsx                     SVG wheel + requestAnimationFrame spin animation
-  SpinProgress.tsx, Board.tsx, HostPanel.tsx, Avatar.tsx, Header.tsx
-  ui/                           shadcn/ui components (button, card, input, sonner)
+  AppShell.tsx                  Top app bar + navigation drawer (hamburger)
+  RoomClient.tsx                Decides which room screen to show (lobby / wheel / board)
+  Lobby.tsx                     Players, invite link, host bottom bar, LobbySkeleton
+  SpinView.tsx, Wheel.tsx       Wheel screen + spin animation
+  SpinProgress.tsx, Board.tsx, HostPanel.tsx, RoomSearch.tsx, StatusChip.tsx, States.tsx, Avatar.tsx
+  ui/                           Material 3 components: button (+IconButton), card, text-field,
+                                dialog, confirm-dialog, skeleton, progress, sonner (snackbar)
 lib/
-  firebase-client.ts            Browser SDK
+  nav.ts                        ← the drawer menu. Add new features here.
+  auth-context.tsx              One shared auth state (user, isHost, signIn/signOut)
+  firebase-client.ts            Browser SDK (lazy, so builds never need env vars)
   firebase-admin.ts             Admin SDK (server only)
   server.ts                     Auth check, errors, shared server helpers
-  api.ts                        apiPost() with ID token + 15s timeout
-  use-auth.ts, use-room.ts      Hooks (auth state, live Firestore room)
-  types.ts
+  api.ts                        apiPost / apiDelete with ID token + 15s timeout
+  room-link.ts                  Parses pasted invite links
+  use-room.ts, types.ts, utils.ts
 firestore.rules                 Clients can read, nobody can write from the browser
 ```
+
+## Adding a new feature (e.g. split the bill)
+
+1. Create the pages, e.g. `app/split/page.tsx`, wrapped in `<AppShell title="Split the bill">`.
+2. In `lib/nav.ts`, remove `soon: true` from the "Split the bill" item. It now appears in the drawer.
+3. Swap the "Soon" card on `app/page.tsx` for a link card like the gift exchange one.
+
+## Design
+
+Material 3, built on shadcn/Tailwind rather than a Material library:
+- **Color:** generated with `@material/material-color-utilities` from the seed `#B83A2B`. All roles are CSS variables in `app/globals.css` (`bg-primary-container`, `text-on-surface-variant`, …).
+- **Type:** Roboto (self-hosted) with the M3 type scale as utilities (`headline-small`, `body-medium`, `label-large`, …).
+- **Shape and elevation:** 4/8/12/16/28px corners and three shadow levels; state layers (`state-layer` utility) give hover, focus and press feedback.
+- **Components:** top app bar, modal navigation drawer, extended FAB, search bar, dialogs, snackbars, lists, chips and skeleton loaders.
 
 ## Data model
 
@@ -132,3 +149,6 @@ Concurrent spins that collide are retried automatically by Firestore with fresh 
 | 1 slice, many slices, long names | Full-circle slice, smaller font, names truncated with "…" |
 | Reduced-motion users | Short stop, no confetti |
 | Broken Google profile photo | Falls back to initials |
+| Room deleted while people are in it | They instantly see "This room was deleted" |
+| Pasted text isn't an invite link | Search bar shows an inline error |
+| Clipboard access blocked (Firefox, denied) | Snackbar asks you to paste manually |

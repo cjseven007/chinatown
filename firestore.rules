@@ -1,0 +1,17 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Signed-in users can READ rooms + participants (for the live lobby / wheel / board).
+    // NOBODY can write from the browser. All writes go through the Next.js API routes,
+    // which use the Admin SDK (the Admin SDK ignores these rules).
+    match /rooms/{roomId} {
+      allow read: if request.auth != null;
+      allow write: if false;
+
+      match /participants/{uid} {
+        allow read: if request.auth != null;
+        allow write: if false;
+      }
+    }
+  }
+}

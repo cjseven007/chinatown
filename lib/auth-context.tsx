@@ -63,17 +63,29 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           headers: { Authorization: `Bearer ${token}` },
           cache: "no-store",
         });
-        const data = (await res.json().catch(() => ({}))) as {
-          isHost?: boolean;
-          reason?: string;
-          error?: string;
-        };
+        const raw = await res.text();
+        let data: { isHost?: boolean; reason?: string; error?: string } = {};
+        try {
+          data = JSON.parse(raw);
+        } catch {
+          /* not JSON: the function crashed before our code could answer (see below) */
+        }
         if (res.ok) {
           result = { isHost: !!data.isHost, reason: data.reason ?? null };
         } else {
+          // Vercel puts its own error code in a header when a function crashes,
+          // e.g. FUNCTION_INVOCATION_FAILED. Show it so the cause can be found in Vercel → Logs.
+          const vercelCode = res.headers.get("x-vercel-error");
+          const vercelId = res.headers.get("x-vercel-id");
           result = {
             isHost: false,
-            reason: data.error ?? `The server answered ${res.status}.`,
+            reason:
+              data.error ??
+              [
+                `The server crashed (HTTP ${res.status}${vercelCode ? `, ${vercelCode}` : ""}).`,
+                "Open Vercel → your project → Logs, and look for the /api/me request.",
+                vercelId ? `Request id: ${vercelId}` : raw.slice(0, 160),
+              ].join(" "),
           };
           // A 500 here means the deployment is misconfigured; say so instead of failing silently.
           if (res.status >= 500) toast.error(result.reason ?? "Server error");

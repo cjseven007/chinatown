@@ -1,7 +1,12 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState } from "react";
-import { onAuthStateChanged, signInWithPopup, signOut as fbSignOut, type User } from "firebase/auth";
+import {
+  onAuthStateChanged,
+  signInWithPopup,
+  signOut as fbSignOut,
+  type User,
+} from "firebase/auth";
 import { toast } from "sonner";
 import { getClientAuth, googleProvider } from "@/lib/firebase-client";
 
@@ -10,6 +15,8 @@ type AuthState = {
   loading: boolean;
   /** null = still checking (or signed out). true = this account may create rooms (ADMIN_EMAILS). */
   isHost: boolean | null;
+  /** Why the server says this account isn't a host (shown on the My rooms page). */
+  hostReason: string | null;
   signIn: () => Promise<void>;
   signOut: () => Promise<void>;
 };
@@ -20,7 +27,11 @@ const AuthContext = createContext<AuthState | null>(null);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
-  const [host, setHost] = useState<{ uid: string; isHost: boolean } | null>(null);
+  const [host, setHost] = useState<{
+    uid: string;
+    isHost: boolean;
+    reason: string | null;
+  } | null>(null);
 
   useEffect(() => {
     try {
@@ -33,7 +44,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       console.error(e);
       queueMicrotask(() => {
         setLoading(false);
-        toast.error(e instanceof Error ? e.message : "Couldn't start Firebase.");
+        toast.error(
+          e instanceof Error ? e.message : "Couldn't start Firebase.",
+        );
       });
     }
   }, []);
@@ -42,12 +55,37 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!user) return;
     let cancelled = false;
-    user
-      .getIdToken()
-      .then((token) => fetch("/api/me", { headers: { Authorization: `Bearer ${token}` } }))
-      .then((r) => (r.ok ? r.json() : { isHost: false }))
-      .then((d: { isHost?: boolean }) => !cancelled && setHost({ uid: user.uid, isHost: !!d.isHost }))
-      .catch(() => !cancelled && setHost({ uid: user.uid, isHost: false }));
+    (async () => {
+      let result: { isHost: boolean; reason: string | null };
+      try {
+        const token = await user.getIdToken();
+        const res = await fetch("/api/me", {
+          headers: { Authorization: `Bearer ${token}` },
+          cache: "no-store",
+        });
+        const data = (await res.json().catch(() => ({}))) as {
+          isHost?: boolean;
+          reason?: string;
+          error?: string;
+        };
+        if (res.ok) {
+          result = { isHost: !!data.isHost, reason: data.reason ?? null };
+        } else {
+          result = {
+            isHost: false,
+            reason: data.error ?? `The server answered ${res.status}.`,
+          };
+          // A 500 here means the deployment is misconfigured; say so instead of failing silently.
+          if (res.status >= 500) toast.error(result.reason ?? "Server error");
+        }
+      } catch {
+        result = {
+          isHost: false,
+          reason: "Couldn't reach the server to check host access.",
+        };
+      }
+      if (!cancelled) setHost({ uid: user.uid, ...result });
+    })();
     return () => {
       cancelled = true;
     };
@@ -58,9 +96,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await signInWithPopup(getClientAuth(), googleProvider);
     } catch (e) {
       const code = (e as { code?: string }).code;
-      if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") return;
+      if (
+        code === "auth/popup-closed-by-user" ||
+        code === "auth/cancelled-popup-request"
+      )
+        return;
       if (code === "auth/unauthorized-domain") {
-        toast.error("This domain isn't allowed yet. Add it in Firebase → Authentication → Settings → Authorized domains.");
+        toast.error(
+          "This domain isn't allowed yet. Add it in Firebase → Authentication → Settings → Authorized domains.",
+        );
         return;
       }
       toast.error(e instanceof Error ? e.message : "Sign-in failed.");
@@ -71,9 +115,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await fbSignOut(getClientAuth());
   }
 
-  const isHost = user && host?.uid === user.uid ? host.isHost : null;
+  const known = user && host?.uid === user.uid ? host : null;
+  const isHost = known ? known.isHost : null;
+  const hostReason = known ? known.reason : null;
 
-  return <AuthContext.Provider value={{ user, loading, isHost, signIn, signOut }}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider
+      value={{ user, loading, isHost, hostReason, signIn, signOut }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
 }
 
 export function useAuth() {

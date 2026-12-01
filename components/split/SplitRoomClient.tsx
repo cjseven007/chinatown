@@ -26,7 +26,7 @@ type Tab = "expenses" | "balances" | "members";
 
 const backHome = (
   <Button asChild variant="tonal">
-    <Link href="/split">Back to Split the bill</Link>
+    <Link href="/split">Back to your groups</Link>
   </Button>
 );
 
@@ -41,26 +41,30 @@ export function SplitRoomClient() {
   else if (!user)
     body = (
       <EmptyState icon={UserRound} title="Sign in to join" action={<SignInButton />}>
-        Someone shared a split room with you. Sign in with Google to see it.
+        Someone shared a Split the bill group with you. Sign in with Google to see it.
       </EmptyState>
     );
   else if (state.status === "no-access")
     body = state.lostAccess ? (
       <EmptyState icon={DoorClosed} title="No longer available" action={backHome}>
-        This room was deleted, or you were removed from it.
+        This group was deleted, or you were removed from it.
       </EmptyState>
     ) : (
       <JoinScreen roomId={id} onJoined={() => setAttempt((a) => a + 1)} />
     );
   else if (state.status === "error" || !state.room)
     body = (
-      <EmptyState icon={CircleAlert} title="Couldn't load the room" action={backHome}>
+      <EmptyState icon={CircleAlert} title="Couldn't load the group" action={backHome}>
         {state.error ?? "Please try again."}
       </EmptyState>
     );
   else body = <RoomView key={id} roomId={id} me={user.uid} state={state} />;
 
-  return <AppShell title={state.room?.name ?? "Split the bill"}>{body}</AppShell>;
+  return (
+    <AppShell title={state.room?.name ?? "Split the bill"} feature="split" back="/split">
+      {body}
+    </AppShell>
+  );
 }
 
 export function RoomView({ roomId, me, state }: { roomId: string; me: string; state: ReturnType<typeof useSplitRoom> }) {
@@ -106,7 +110,7 @@ export function RoomView({ roomId, me, state }: { roomId: string; me: string; st
           onClick={() => setTab("balances")}
           className={cn(
             "state-layer rounded-md p-3 text-left",
-            myNet > 0 && "bg-primary-container text-on-primary-container",
+            myNet > 0 && "bg-success-container text-on-success-container",
             myNet < 0 && "bg-error-container text-on-error-container",
             myNet === 0 && "bg-surface-container-low",
           )}
@@ -177,14 +181,14 @@ function JoinScreen({ roomId, onJoined }: { roomId: string; onJoined: () => void
   return (
     <EmptyState
       icon={Receipt}
-      title="Join this split room?"
+      title="Join this group?"
       action={
         <Button onClick={join} disabled={joining}>
-          {joining ? "Joining…" : "Join room"}
+          {joining ? "Joining…" : "Join group"}
         </Button>
       }
     >
-      <p>You&apos;ll see the room&apos;s expenses and balances, and others can add you to their expenses.</p>
+      <p>You&apos;ll see the group&apos;s expenses and balances, and others can add you to their expenses.</p>
       {error && <p className="mt-3 text-error">{error}</p>}
     </EmptyState>
   );

@@ -56,17 +56,17 @@ export function RoomClient() {
     );
   } else if (error) {
     body = (
-      <EmptyState icon={CircleAlert} title="Couldn't load the room" action={backToWheel}>
+      <EmptyState icon={CircleAlert} title="Couldn't load the exchange" action={backToWheel}>
         {error}
       </EmptyState>
     );
   } else if (!room) {
     body = deleted ? (
-      <EmptyState icon={DoorClosed} title="This room was deleted" action={backToWheel}>
-        The host removed this room.
+      <EmptyState icon={DoorClosed} title="This exchange was deleted" action={backToWheel}>
+        The host removed this exchange.
       </EmptyState>
     ) : (
-      <EmptyState icon={SearchX} title="Room not found" action={backToWheel}>
+      <EmptyState icon={SearchX} title="Exchange not found" action={backToWheel}>
         Check the invite link with your host. It may have been deleted.
       </EmptyState>
     );
@@ -112,5 +112,9 @@ export function RoomClient() {
     );
   }
 
-  return <AppShell title={room?.name ?? "Gift exchange"}>{body}</AppShell>;
+  return (
+    <AppShell title={room?.name ?? "Gift exchange"} feature="gift" back={isHost ? "/wheel/host" : "/wheel"}>
+      {body}
+    </AppShell>
+  );
 }

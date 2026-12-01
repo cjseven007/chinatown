@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   description: "Tools for our friend group: gift exchange wheel, and more soon.",
 };
 
-export const viewport: Viewport = { themeColor: "#fff8f6" };
+export const viewport: Viewport = { themeColor: "#fdf8f5" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

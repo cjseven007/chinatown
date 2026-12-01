@@ -76,7 +76,7 @@ export function ExpensesTab({ ctx, onOpen, onAdd }: { ctx: RoomCtx; onOpen: (t: 
                         className={cn(
                           "label-medium",
                           line.tone === "owe" && "text-error",
-                          line.tone === "lent" && "text-primary",
+                          line.tone === "lent" && "text-success",
                           (line.tone === "none" || line.tone === "done") && "text-on-surface-variant",
                         )}
                       >

@@ -54,9 +54,9 @@ export function BalancesTab({ ctx }: { ctx: RoomCtx }) {
       <section
         className={cn(
           "flex items-center gap-4 rounded-lg p-4",
-          myNet > 0 && "bg-primary-container text-on-primary-container",
+          myNet > 0 && "bg-success-container text-on-success-container",
           myNet < 0 && "bg-error-container text-on-error-container",
-          myNet === 0 && "bg-secondary-container text-on-secondary-container",
+          myNet === 0 && "bg-surface-container-high text-on-surface",
         )}
       >
         <HandCoins className="size-6 shrink-0" aria-hidden />

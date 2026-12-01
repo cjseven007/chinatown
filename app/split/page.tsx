@@ -29,7 +29,7 @@ export default function SplitHome() {
   else body = <SplitHomeContent uid={user.uid} email={user.email} onCreate={() => setCreateOpen(true)} />;
 
   return (
-    <AppShell title="Split the bill">
+    <AppShell title="Split the bill" feature="split">
       {body}
       {user && (
         <>
@@ -38,7 +38,7 @@ export default function SplitHome() {
             onClick={() => setCreateOpen(true)}
             className="state-layer fixed bottom-6 right-6 z-30 flex h-14 items-center gap-3 rounded-lg bg-primary-container pl-4 pr-5 label-large text-on-primary-container shadow-elevation-3"
           >
-            <Plus className="size-6" aria-hidden /> New room
+            <Plus className="size-6" aria-hidden /> New group
           </button>
           <CreateSplitRoomDialog open={createOpen} onOpenChange={setCreateOpen} />
         </>
@@ -56,7 +56,7 @@ function SplitHomeContent({ uid, email, onCreate }: { uid: string; email: string
     setBusy(inviteId);
     try {
       await apiPost("/api/split/invites/respond", { inviteId, accept });
-      toast(accept ? "Joined the room" : "Invite declined");
+      toast(accept ? "Joined the group" : "Invite declined");
     } catch (e) {
       toast.error(errorMessage(e));
     } finally {
@@ -68,7 +68,7 @@ function SplitHomeContent({ uid, email, onCreate }: { uid: string; email: string
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-8 px-4 pb-28 pt-4 sm:px-6">
       <section className="flex flex-col gap-3">
         <div>
-          <h2 className="headline-medium">Join a room</h2>
+          <h2 className="headline-medium">Join a group</h2>
           <p className="body-medium text-on-surface-variant">Paste the link someone shared with you.</p>
         </div>
         <RoomSearch segment="split/r" />
@@ -103,10 +103,10 @@ function SplitHomeContent({ uid, email, onCreate }: { uid: string; email: string
 
       <section aria-labelledby="rooms-heading" className="flex flex-col gap-1">
         <h3 id="rooms-heading" className="title-small px-2 text-on-surface-variant">
-          Your rooms
+          Your groups
         </h3>
         {rooms === null ? (
-          <ul aria-busy aria-label="Loading rooms">
+          <ul aria-busy aria-label="Loading groups">
             {Array.from({ length: 3 }).map((_, i) => (
               <li key={i} className="flex items-center gap-4 px-2 py-3">
                 <Skeleton className="size-10 rounded-full" />
@@ -118,7 +118,7 @@ function SplitHomeContent({ uid, email, onCreate }: { uid: string; email: string
             ))}
           </ul>
         ) : rooms.length === 0 ? (
-          <EmptyState icon={Receipt} title="No rooms yet" action={<Button onClick={onCreate}><Plus /> New room</Button>}>
+          <EmptyState icon={Receipt} title="No groups yet" action={<Button onClick={onCreate}><Plus /> New group</Button>}>
             Create one for your next trip, then share the link with everyone.
           </EmptyState>
         ) : (

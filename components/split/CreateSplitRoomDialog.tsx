@@ -47,7 +47,7 @@ export function CreateSplitRoomDialog({ open, onOpenChange }: { open: boolean; o
     <Dialog open={open} onOpenChange={(o) => !creating && onOpenChange(o)}>
       <DialogContent>
         <form onSubmit={create} className="flex flex-col gap-4">
-          <DialogTitle>New split room</DialogTitle>
+          <DialogTitle>New group</DialogTitle>
           <DialogDescription>For a trip, a house, a dinner, or anything you share costs for.</DialogDescription>
           <TextField
             label="Name"

@@ -61,8 +61,8 @@ export function Lobby({ roomId, room, participants, userUid, isHost, joinError }
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 pb-32 pt-2">
       <section className="flex flex-col gap-1">
-        <h2 className="headline-medium break-words">{room.name}</h2>
-        <p className="body-medium text-on-surface-variant">
+        {/* The exchange's name is already in the top app bar. */}
+        <p className="body-large text-on-surface-variant">
           {isHost ? "Share the invite link, then start once everyone has joined." : "Waiting for the host to start."}
         </p>
         {room.locked && (
@@ -101,7 +101,7 @@ export function Lobby({ roomId, room, participants, userUid, isHost, joinError }
           <p className="body-medium">{joinError ?? "You're not on the player list."}</p>
           {!room.locked && (
             <Button onClick={() => fire("join", `/api/rooms/${roomId}/join`)} disabled={busy !== null}>
-              <UserPlus /> Join room
+              <UserPlus /> Join exchange
             </Button>
           )}
         </section>
@@ -163,13 +163,13 @@ export function Lobby({ roomId, room, participants, userUid, isHost, joinError }
           onClick={() => fire("leave", `/api/rooms/${roomId}/leave`)}
           disabled={busy !== null}
         >
-          <LogOut /> Leave room
+          <LogOut /> Leave exchange
         </Button>
       )}
 
       {/* Bottom app bar with the host's main actions */}
       {isHost && (
-        <div className="fixed inset-x-0 bottom-0 z-30 bg-surface-container px-4 py-3 shadow-elevation-2">
+        <div className="fixed bottom-0 left-0 right-0 z-30 bg-surface-container px-4 py-3 shadow-elevation-2 lg:left-20">
           <div className="mx-auto flex max-w-2xl items-center justify-between gap-2">
             <Button
               variant="text"
@@ -201,7 +201,7 @@ export function Lobby({ roomId, room, participants, userUid, isHost, joinError }
 /** Shown while the room loads. Same shape as the lobby so nothing jumps. */
 export function LobbySkeleton() {
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 pt-2" aria-busy aria-label="Loading room">
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 pt-2" aria-busy aria-label="Loading exchange">
       <div className="flex flex-col gap-2">
         <Skeleton className="h-9 w-2/3" />
         <Skeleton className="h-5 w-1/2" />

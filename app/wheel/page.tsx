@@ -7,7 +7,7 @@ import { AppShell } from "@/components/AppShell";
 import { RoomSearch } from "@/components/RoomSearch";
 
 const STEPS = [
-  { title: "Join the room", body: "Open the invite link from your host and sign in with Google." },
+  { title: "Join the exchange", body: "Open the invite link from your host and sign in with Google." },
   { title: "Wait in the lobby", body: "The host starts the session once everyone is in." },
   { title: "Spin", body: "You'll land on one person. Nobody gets themselves, and nobody is picked twice." },
   { title: "See the board", body: "When the last person spins, everyone sees who gives to whom." },
@@ -17,11 +17,11 @@ export default function WheelHome() {
   const { isHost } = useAuth();
 
   return (
-    <AppShell title="Gift exchange">
+    <AppShell title="Gift exchange" feature="gift">
       <div className="mx-auto flex w-full max-w-2xl flex-col gap-8 px-4 pb-12 pt-4 sm:px-6">
         <section className="flex flex-col gap-4">
           <div>
-            <h2 className="headline-medium">Join a room</h2>
+            <h2 className="headline-medium">Join an exchange</h2>
             <p className="body-medium text-on-surface-variant">Got a link in the group chat? Paste it here.</p>
           </div>
           <RoomSearch />
@@ -35,7 +35,7 @@ export default function WheelHome() {
             <LayoutList className="size-6 shrink-0" aria-hidden />
             <div className="flex-1">
               <p className="title-medium">Host a gift exchange</p>
-              <p className="body-medium opacity-80">Create a room and manage your existing ones</p>
+              <p className="body-medium opacity-80">Create an exchange and manage your existing ones</p>
             </div>
             <ChevronRight className="size-6" aria-hidden />
           </Link>

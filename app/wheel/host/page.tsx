@@ -38,7 +38,7 @@ export default function HostPage() {
   } else if (!isHost) {
     body = (
       <EmptyState icon={LockKeyhole} title="Hosts only">
-        <p>Your account can join rooms but not create them.</p>
+        <p>Your account can join exchanges but not create them.</p>
         {hostReason && (
           <p className="mt-3 rounded-sm bg-surface-container-highest px-3 py-2 text-left body-small text-on-surface">
             {hostReason}
@@ -50,7 +50,11 @@ export default function HostPage() {
     body = <HostRooms uid={user.uid} />;
   }
 
-  return <AppShell title="My rooms">{body}</AppShell>;
+  return (
+    <AppShell title="My exchanges" feature="gift">
+      {body}
+    </AppShell>
+  );
 }
 
 function HostRooms({ uid }: { uid: string }) {
@@ -76,7 +80,7 @@ function HostRooms({ uid }: { uid: string }) {
         );
       },
       (e) => {
-        toast.error(`Couldn't load rooms: ${e.message}`);
+        toast.error(`Couldn't load exchanges: ${e.message}`);
         setRooms([]);
       },
     );
@@ -87,7 +91,7 @@ function HostRooms({ uid }: { uid: string }) {
       await navigator.clipboard.writeText(roomUrl(id));
       toast("Invite link copied");
     } catch {
-      toast("Couldn't copy. Open the room and copy the link from there.");
+      toast("Couldn't copy. Open the exchange and copy the link from there.");
     }
   }
 
@@ -108,17 +112,17 @@ function HostRooms({ uid }: { uid: string }) {
       ) : rooms.length === 0 ? (
         <EmptyState
           icon={Disc3}
-          title="No rooms yet"
+          title="No exchanges yet"
           action={
             <Button onClick={() => setCreateOpen(true)}>
-              <Plus /> New room
+              <Plus /> New exchange
             </Button>
           }
         >
           Create a room, then send the invite link to your friends.
         </EmptyState>
       ) : (
-        <ul className="flex flex-col" aria-label="Your rooms">
+        <ul className="flex flex-col" aria-label="Your exchanges">
           {rooms.map((r) => (
             <li key={r.id} className="flex items-center gap-1 rounded-md pr-1">
               <button
@@ -140,7 +144,7 @@ function HostRooms({ uid }: { uid: string }) {
               <IconButton aria-label={`Copy invite link for ${r.name}`} title="Copy invite link" onClick={() => copyLink(r.id)}>
                 <Link2 />
               </IconButton>
-              <IconButton aria-label={`Delete ${r.name}`} title="Delete room" onClick={() => setToDelete(r)}>
+              <IconButton aria-label={`Delete ${r.name}`} title="Delete exchange" onClick={() => setToDelete(r)}>
                 <Trash2 />
               </IconButton>
             </li>
@@ -154,7 +158,7 @@ function HostRooms({ uid }: { uid: string }) {
         onClick={() => setCreateOpen(true)}
         className="state-layer fixed bottom-6 right-6 z-30 flex h-14 items-center gap-3 rounded-lg bg-primary-container pl-4 pr-5 label-large text-on-primary-container shadow-elevation-3 transition-shadow hover:shadow-elevation-3"
       >
-        <Plus className="size-6" aria-hidden /> New room
+        <Plus className="size-6" aria-hidden /> New exchange
       </button>
 
       <CreateRoomDialog open={createOpen} onOpenChange={setCreateOpen} />
@@ -162,11 +166,11 @@ function HostRooms({ uid }: { uid: string }) {
       <ConfirmDialog
         open={toDelete !== null}
         onOpenChange={(o) => !o && setToDelete(null)}
-        title="Delete room?"
+        title="Delete exchange?"
         description={
           <>
             <strong className="text-on-surface">{toDelete?.name}</strong> and everyone&apos;s results will be removed. Anyone
-            in the room right now will be sent out. This can&apos;t be undone.
+            in it right now will be sent out. This can&apos;t be undone.
           </>
         }
         confirmLabel="Delete"
@@ -199,10 +203,10 @@ function CreateRoomDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
     <Dialog open={open} onOpenChange={(o) => !creating && onOpenChange(o)}>
       <DialogContent>
         <form onSubmit={create} className="flex flex-col gap-4">
-          <DialogTitle>New room</DialogTitle>
+          <DialogTitle>New exchange</DialogTitle>
           <DialogDescription>You&apos;ll get an invite link to share once it&apos;s created.</DialogDescription>
           <TextField
-            label="Room name"
+            label="Name"
             value={name}
             onChange={(e) => setName(e.target.value)}
             maxLength={60}
@@ -236,7 +240,7 @@ function CreateRoomDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
 
 function RoomListSkeleton() {
   return (
-    <ul className="flex flex-col" aria-busy aria-label="Loading rooms">
+    <ul className="flex flex-col" aria-busy aria-label="Loading exchanges">
       {Array.from({ length: 4 }).map((_, i) => (
         <li key={i} className="flex items-center gap-4 px-3 py-3">
           <Skeleton className="size-10 rounded-full" />

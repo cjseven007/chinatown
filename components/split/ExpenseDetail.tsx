@@ -97,7 +97,7 @@ export function ExpenseDetail({
                       {m.displayName}
                       {s.uid === me && <span className="text-on-surface-variant"> (you)</span>}
                     </p>
-                    <p className={cn("body-small", s.settled ? "text-primary" : "text-on-surface-variant")}>
+                    <p className={cn("body-small", s.settled ? "text-success" : "text-on-surface-variant")}>
                       {isPayer ? "Paid the bill" : s.settled ? "Paid back" : "Not paid back yet"}
                     </p>
                   </div>

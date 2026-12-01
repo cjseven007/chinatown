@@ -3,41 +3,89 @@
 @import "@fontsource-variable/roboto";
 
 /*
- * Material 3 color roles, generated with @material/material-color-utilities
- * (seed #B83A2B "vermilion", tertiary from a warm gold). Light scheme.
- * Use them as Tailwind colors: bg-primary, text-on-surface-variant, bg-surface-container-high…
+ * Material 3 color roles, generated with @material/material-color-utilities.
+ *
+ * - Surfaces (backgrounds, cards) are a near-neutral warm grey shared by the whole app,
+ *   so feature colors stand out instead of tinting everything.
+ * - Each feature has its own accent palette, switched with data-feature="gift" | "split"
+ *   (set by <AppShell feature=…>). Everything below that element re-colors automatically.
+ * - Money uses fixed meaning colors in every feature: success (green) = owed to you,
+ *   error (red) = you owe.
  */
 :root {
+  /* App / home: slate blue (seed #4F5B73), so the hub belongs to neither feature */
+  --md-primary: #415e91;
+  --md-on-primary: #ffffff;
+  --md-primary-container: #d7e3ff;
+  --md-on-primary-container: #284777;
+  --md-secondary: #565e71;
+  --md-on-secondary: #ffffff;
+  --md-secondary-container: #dae2f9;
+  --md-on-secondary-container: #3e4759;
+  --md-tertiary: #705574;
+  --md-on-tertiary: #ffffff;
+  --md-tertiary-container: #fad8fd;
+  --md-on-tertiary-container: #573e5c;
+
+  /* Shared neutral surfaces (seed #7A746F, neutral scheme) */
+  --md-surface: #fdf8f5;
+  --md-on-surface: #1e1b19;
+  --md-on-surface-variant: #4a4643;
+  --md-surface-container-lowest: #ffffff;
+  --md-surface-container-low: #f8f2ee;
+  --md-surface-container: #f3ede8;
+  --md-surface-container-high: #eee7e3;
+  --md-surface-container-highest: #e8e1dd;
+  --md-outline: #7b7673;
+  --md-outline-variant: #cbc5c1;
+  --md-inverse-surface: #33302d;
+  --md-inverse-on-surface: #f6efeb;
+  --md-inverse-primary: #adc6ff;
+  --md-scrim: #000000;
+
+  /* Meaning colors (same in every feature) */
+  --md-error: #ba1a1a;
+  --md-on-error: #ffffff;
+  --md-error-container: #ffdad6;
+  --md-on-error-container: #93000a;
+  --md-success: #1b6d24;
+  --md-on-success: #ffffff;
+  --md-success-container: #cdebc7;
+  --md-on-success-container: #0f5223;
+}
+
+/* Gift exchange: vermilion (seed #B83A2B) with a warm gold tertiary */
+[data-feature="gift"] {
   --md-primary: #962216;
   --md-on-primary: #ffffff;
   --md-primary-container: #ffdad4;
   --md-on-primary-container: #7a1b11;
   --md-secondary: #775651;
   --md-on-secondary: #ffffff;
-  --md-secondary-container: #f3dfdb;
+  --md-secondary-container: #f6dfda;
   --md-on-secondary-container: #5d3f3b;
   --md-tertiary: #705c2e;
   --md-on-tertiary: #ffffff;
   --md-tertiary-container: #fbdfa6;
   --md-on-tertiary-container: #564419;
-  --md-error: #ba1a1a;
-  --md-on-error: #ffffff;
-  --md-error-container: #ffdad6;
-  --md-on-error-container: #93000a;
-  --md-surface: #fff8f6;
-  --md-on-surface: #251816;
-  --md-on-surface-variant: #59413d;
-  --md-surface-container-lowest: #ffffff;
-  --md-surface-container-low: #fff0ee;
-  --md-surface-container: #ffe9e6;
-  --md-surface-container-high: #fbe3df;
-  --md-surface-container-highest: #f6ddd9;
-  --md-outline: #8c716c;
-  --md-outline-variant: #e0bfba;
-  --md-inverse-surface: #3c2d2b;
-  --md-inverse-on-surface: #ffedea;
   --md-inverse-primary: #ffb4a8;
-  --md-scrim: #000000;
+}
+
+/* Split the bill: teal (seed #00687A), bluer than the money green on purpose */
+[data-feature="split"] {
+  --md-primary: #00687a;
+  --md-on-primary: #ffffff;
+  --md-primary-container: #abedff;
+  --md-on-primary-container: #004e5c;
+  --md-secondary: #4b6269;
+  --md-on-secondary: #ffffff;
+  --md-secondary-container: #cee7ef;
+  --md-on-secondary-container: #334a51;
+  --md-tertiary: #565d7e;
+  --md-on-tertiary: #ffffff;
+  --md-tertiary-container: #dde1ff;
+  --md-on-tertiary-container: #3f4565;
+  --md-inverse-primary: #84d2e6;
 }
 
 @theme inline {
@@ -58,6 +106,10 @@
   --color-on-error: var(--md-on-error);
   --color-error-container: var(--md-error-container);
   --color-on-error-container: var(--md-on-error-container);
+  --color-success: var(--md-success);
+  --color-on-success: var(--md-on-success);
+  --color-success-container: var(--md-success-container);
+  --color-on-success-container: var(--md-on-success-container);
   --color-surface: var(--md-surface);
   --color-on-surface: var(--md-on-surface);
   --color-on-surface-variant: var(--md-on-surface-variant);

@@ -1,9 +1,10 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Signed-in users can READ rooms + participants (for the live lobby / wheel / board).
-    // NOBODY can write from the browser. All writes go through the Next.js API routes,
+    // The browser can only READ. All writes go through the Next.js API routes,
     // which use the Admin SDK (the Admin SDK ignores these rules).
+
+    // ---- Gift exchange -----------------------------------------------------
     match /rooms/{roomId} {
       allow read: if request.auth != null;
       allow write: if false;
@@ -12,6 +13,31 @@ service cloud.firestore {
         allow read: if request.auth != null;
         allow write: if false;
       }
+    }
+
+    // ---- Budget split: members only ---------------------------------------
+    function isSplitMember(roomId) {
+      return request.auth != null &&
+        request.auth.uid in get(/databases/$(database)/documents/splitRooms/$(roomId)).data.memberUids;
+    }
+
+    match /splitRooms/{roomId} {
+      // Also makes "my rooms" (where memberUids array-contains my uid) work.
+      allow read: if request.auth != null && request.auth.uid in resource.data.memberUids;
+      allow write: if false;
+
+      match /{subcollection}/{docId} {
+        allow read: if isSplitMember(roomId);
+        allow write: if false;
+      }
+    }
+
+    // Email invites: only the invited email can see them.
+    match /splitInvites/{inviteId} {
+      allow read: if request.auth != null
+        && request.auth.token.email != null
+        && resource.data.email == request.auth.token.email.lower();
+      allow write: if false;
     }
   }
 }

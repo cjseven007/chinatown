@@ -4,12 +4,16 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, ClipboardPaste, Search, X } from "lucide-react";
 import { toast } from "sonner";
-import { parseRoomInput } from "@/lib/room-link";
+import { parseLinkInput } from "@/lib/room-link";
 import { cn } from "@/lib/utils";
 import { IconButton } from "@/components/ui/button";
 
-/** Material 3 search bar: paste an invite link (or room code) and jump to the room. */
-export function RoomSearch() {
+/**
+ * Material 3 search bar: paste an invite link (or room code) and jump to the room.
+ * `segment` = the URL path before the room id ("room" for gift exchange, "split/r" for budget split).
+ */
+export function RoomSearch({ segment = "room" }: { segment?: string }) {
+  const parseRoomInput = (raw: string) => parseLinkInput(raw, segment);
   const router = useRouter();
   const [value, setValue] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -17,11 +21,11 @@ export function RoomSearch() {
   function open(raw = value) {
     const id = parseRoomInput(raw);
     if (!id) {
-      setError("That doesn't look like an invite link. It should contain /room/…");
+      setError(`That doesn't look like an invite link. It should contain /${segment}/…`);
       return;
     }
     setError(null);
-    router.push(`/room/${id}`);
+    router.push(`/${segment}/${id}`);
   }
 
   async function pasteFromClipboard() {

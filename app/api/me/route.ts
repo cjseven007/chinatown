@@ -6,12 +6,7 @@ export const GET = withErrors(async (req: Request) => {
   const user = await requireUser(req);
   const { isHost, reason } = hostCheck(user);
   return NextResponse.json(
-    {
-      uid: user.uid,
-      email: user.email ?? null,
-      isHost,
-      reason: reason ?? null,
-    },
+    { uid: user.uid, email: user.email ?? null, isHost, reason: reason ?? null },
     { headers: { "Cache-Control": "no-store" } },
   );
 });

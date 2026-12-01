@@ -1,11 +1,7 @@
 // SERVER ONLY helpers for the API routes.
 import { NextResponse } from "next/server";
 import { unstable_rethrow } from "next/navigation";
-import {
-  FieldValue,
-  type DocumentReference,
-  type Transaction,
-} from "firebase-admin/firestore";
+import { FieldValue, type DocumentReference, type Transaction } from "firebase-admin/firestore";
 import type { DecodedIdToken } from "firebase-admin/auth";
 import { cleanEnv, getAdminAuth, getAdminDb } from "@/lib/firebase-admin";
 import type { RoomStatus } from "@/lib/types";
@@ -20,9 +16,7 @@ export class HttpError extends Error {
 }
 
 /** Wraps a route handler so thrown HttpErrors become JSON responses. */
-export function withErrors<A extends unknown[]>(
-  handler: (req: Request, ...args: A) => Promise<Response>,
-) {
+export function withErrors<A extends unknown[]>(handler: (req: Request, ...args: A) => Promise<Response>) {
   return async (req: Request, ...args: A): Promise<Response> => {
     try {
       return await handler(req, ...args);
@@ -31,16 +25,10 @@ export function withErrors<A extends unknown[]>(
       // prerender it"); swallowing them would cache an error response at build time.
       unstable_rethrow(err);
       if (err instanceof HttpError) {
-        return NextResponse.json(
-          { error: err.message },
-          { status: err.status },
-        );
+        return NextResponse.json({ error: err.message }, { status: err.status });
       }
       console.error("[api] unexpected error", err);
-      return NextResponse.json(
-        { error: "Something went wrong. Please try again." },
-        { status: 500 },
-      );
+      return NextResponse.json({ error: "Something went wrong. Please try again." }, { status: 500 });
     }
   };
 }
@@ -57,10 +45,7 @@ export async function requireUser(req: Request): Promise<DecodedIdToken> {
     auth = getAdminAuth();
   } catch (e) {
     console.error("[auth] Firebase Admin init failed", e);
-    throw new HttpError(
-      500,
-      `Server setup problem: ${e instanceof Error ? e.message : String(e)}`,
-    );
+    throw new HttpError(500, `Server setup problem: ${e instanceof Error ? e.message : String(e)}`);
   }
 
   try {
@@ -87,10 +72,7 @@ export function hostEmails(): string[] {
 }
 
 /** Is this account allowed to create rooms? Includes a human-readable reason when it isn't. */
-export function hostCheck(user: DecodedIdToken): {
-  isHost: boolean;
-  reason?: string;
-} {
+export function hostCheck(user: DecodedIdToken): { isHost: boolean; reason?: string } {
   const allowed = hostEmails();
   const email = user.email?.toLowerCase();
   if (allowed.length === 0) {
@@ -100,13 +82,8 @@ export function hostCheck(user: DecodedIdToken): {
         "ADMIN_EMAILS isn't set on this deployment. Add it in Vercel → Settings → Environment Variables (for this environment), then redeploy.",
     };
   }
-  if (!email)
-    return {
-      isHost: false,
-      reason: "Your Google account has no email address.",
-    };
-  if (!user.email_verified)
-    return { isHost: false, reason: `${email} isn't verified with Google.` };
+  if (!email) return { isHost: false, reason: "Your Google account has no email address." };
+  if (!user.email_verified) return { isHost: false, reason: `${email} isn't verified with Google.` };
   if (!allowed.includes(email)) {
     return {
       isHost: false,
@@ -122,16 +99,13 @@ export function isHostAccount(user: DecodedIdToken): boolean {
 
 export function requireHostAccount(user: DecodedIdToken) {
   const { isHost, reason } = hostCheck(user);
-  if (!isHost)
-    throw new HttpError(403, reason ?? "Only hosts can create rooms.");
+  if (!isHost) throw new HttpError(403, reason ?? "Only hosts can create rooms.");
 }
 
 export async function readJson(req: Request): Promise<Record<string, unknown>> {
   try {
     const data = await req.json();
-    return data && typeof data === "object"
-      ? (data as Record<string, unknown>)
-      : {};
+    return data && typeof data === "object" ? (data as Record<string, unknown>) : {};
   } catch {
     return {};
   }
@@ -159,26 +133,21 @@ export type ParticipantDoc = {
 };
 
 /** Reads the room inside a transaction; 404 if missing. */
-export async function getRoom(
-  tx: Transaction,
-  roomRef: DocumentReference,
-): Promise<RoomDoc> {
+export async function getRoom(tx: Transaction, roomRef: DocumentReference): Promise<RoomDoc> {
   const snap = await tx.get(roomRef);
   if (!snap.exists) throw new HttpError(404, "Room not found");
   return snap.data() as RoomDoc;
 }
 
 export function assertRoomHost(room: RoomDoc, uid: string) {
-  if (room.adminUid !== uid)
-    throw new HttpError(403, "Only the host can do that.");
+  if (room.adminUid !== uid) throw new HttpError(403, "Only the host can do that.");
 }
 
 /** Fresh participant document built from the verified Google account. */
 export function newParticipant(user: DecodedIdToken) {
   const fallbackName = user.email ? user.email.split("@")[0] : "Someone";
   return {
-    displayName:
-      (typeof user.name === "string" && user.name.trim()) || fallbackName,
+    displayName: (typeof user.name === "string" && user.name.trim()) || fallbackName,
     photoURL: typeof user.picture === "string" ? user.picture : null,
     email: user.email ?? null,
     joinedAt: FieldValue.serverTimestamp(),

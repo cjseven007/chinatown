@@ -10,11 +10,15 @@ export function apiPost<T = unknown>(path: string, body?: unknown): Promise<T> {
   return apiRequest<T>("POST", path, body);
 }
 
+export function apiPut<T = unknown>(path: string, body?: unknown): Promise<T> {
+  return apiRequest<T>("PUT", path, body);
+}
+
 export function apiDelete<T = unknown>(path: string): Promise<T> {
   return apiRequest<T>("DELETE", path);
 }
 
-async function apiRequest<T>(method: "POST" | "DELETE", path: string, body?: unknown): Promise<T> {
+async function apiRequest<T>(method: "POST" | "PUT" | "DELETE", path: string, body?: unknown): Promise<T> {
   const user = getClientAuth().currentUser;
   if (!user) throw new Error("You're signed out. Please sign in again.");
   const token = await user.getIdToken();

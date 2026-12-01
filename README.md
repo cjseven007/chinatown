@@ -1,6 +1,6 @@
 # Chinatown
 
-A small app for our friend group. Features live behind the hamburger menu; the first one is a **gift exchange wheel**, with **split the bill** planned next.
+A small app for our friend group. Features live behind the hamburger menu: a **gift exchange wheel** and **split the bill**.
 
 **Gift exchange:** the host creates a room and shares the link. Friends sign in with Google and wait in the lobby. When the host presses **Start**, everyone spins a wheel to find out who they're buying a gift for.
 
@@ -58,6 +58,22 @@ npm run dev                        # http://localhost:3000
 
 ---
 
+## Split the bill
+
+Shared-expense rooms for trips, housemates, dinners.
+
+- **Rooms:** anyone signed in can create one (with a currency). Share the link (`/split/r/<id>`, opens a one-tap Join screen, also pasteable into the search bar), or invite by email from the Members tab. Email invites wait on the invitee's Split page until they accept, even if they've never used the app.
+- **Members:** join any time. The owner can remove people, and people can leave, as long as they aren't part of any expense or payment. The owner can delete the room.
+- **Expenses:** paid by anyone in the room, split **evenly** (leftover cents go to the first people so it always adds up) or by **exact amounts**. Only the person who added an expense can edit or delete it.
+- **Settling, two ways:**
+  - *Per expense:* the person who paid ticks each share as paid back, or **Settle all**.
+  - *Payments:* the person who received money records "Bea paid me RM50" on the Balances tab: any amount, any time, covering many expenses. When a payment makes two people square, every expense share between them is marked settled automatically; when everyone is square, everything is.
+- **Balances:** your position, **Pair by pair** (net amount between each pair) or **Fewest transfers** (the minimum number of payments to settle everyone), spending per person, and payment history.
+
+Money is stored as integer sen/cents, never floats. The math lives in `lib/split/math.ts` and is shared by the browser and the server.
+
+**Tests:** `npm test` runs the money math tests and a 14-step scenario against the real API routes, using an in-memory Firestore (no Firebase project needed).
+
 ## Project map
 
 ```
@@ -70,6 +86,9 @@ app/
   api/rooms                     POST create room            (host account only)
   api/rooms/[id]                DELETE room + its players   (room host)
   api/rooms/[id]/join|leave|kick|lock|start|spin|reset      (see the comments in each file)
+  split/page.tsx                Split home: search, invitations, your rooms
+  split/r/[id]/page.tsx         Split room → components/split/SplitRoomClient.tsx
+  api/split/...                 Split API: rooms, join/leave/remove, invites, expenses, settle, payments
 components/
   AppShell.tsx                  Top app bar + navigation drawer (hamburger)
   RoomClient.tsx                Decides which room screen to show (lobby / wheel / board)
@@ -78,7 +97,9 @@ components/
   SpinProgress.tsx, Board.tsx, HostPanel.tsx, RoomSearch.tsx, StatusChip.tsx, States.tsx, Avatar.tsx
   ui/                           Material 3 components: button (+IconButton), card, text-field,
                                 dialog, confirm-dialog, skeleton, progress, sonner (snackbar)
+  split/                        Budget split screens (room tabs, expense editor, balances, members)
 lib/
+  split/                        Budget split: types, money math, server helpers, live hooks
   nav.ts                        ← the drawer menu. Add new features here.
   auth-context.tsx              One shared auth state (user, isHost, signIn/signOut)
   firebase-client.ts            Browser SDK (lazy, so builds never need env vars)
@@ -90,11 +111,11 @@ lib/
 firestore.rules                 Clients can read, nobody can write from the browser
 ```
 
-## Adding a new feature (e.g. split the bill)
+## Adding a new feature
 
-1. Create the pages, e.g. `app/split/page.tsx`, wrapped in `<AppShell title="Split the bill">`.
-2. In `lib/nav.ts`, remove `soon: true` from the "Split the bill" item. It now appears in the drawer.
-3. Swap the "Soon" card on `app/page.tsx` for a link card like the gift exchange one.
+1. Create the pages, e.g. `app/myfeature/page.tsx`, wrapped in `<AppShell title="…">`.
+2. Add an item to `lib/nav.ts`. It appears in the drawer.
+3. Add a card for it on `app/page.tsx`.
 
 ## Design
 

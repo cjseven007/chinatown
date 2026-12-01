@@ -1,12 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState } from "react";
-import {
-  onAuthStateChanged,
-  signInWithPopup,
-  signOut as fbSignOut,
-  type User,
-} from "firebase/auth";
+import { onAuthStateChanged, signInWithPopup, signOut as fbSignOut, type User } from "firebase/auth";
 import { toast } from "sonner";
 import { getClientAuth, googleProvider } from "@/lib/firebase-client";
 
@@ -27,11 +22,7 @@ const AuthContext = createContext<AuthState | null>(null);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
-  const [host, setHost] = useState<{
-    uid: string;
-    isHost: boolean;
-    reason: string | null;
-  } | null>(null);
+  const [host, setHost] = useState<{ uid: string; isHost: boolean; reason: string | null } | null>(null);
 
   useEffect(() => {
     try {
@@ -44,9 +35,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       console.error(e);
       queueMicrotask(() => {
         setLoading(false);
-        toast.error(
-          e instanceof Error ? e.message : "Couldn't start Firebase.",
-        );
+        toast.error(e instanceof Error ? e.message : "Couldn't start Firebase.");
       });
     }
   }, []);
@@ -59,10 +48,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       let result: { isHost: boolean; reason: string | null };
       try {
         const token = await user.getIdToken();
-        const res = await fetch("/api/me", {
-          headers: { Authorization: `Bearer ${token}` },
-          cache: "no-store",
-        });
+        const res = await fetch("/api/me", { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });
         const raw = await res.text();
         let data: { isHost?: boolean; reason?: string; error?: string } = {};
         try {
@@ -91,10 +77,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           if (res.status >= 500) toast.error(result.reason ?? "Server error");
         }
       } catch {
-        result = {
-          isHost: false,
-          reason: "Couldn't reach the server to check host access.",
-        };
+        result = { isHost: false, reason: "Couldn't reach the server to check host access." };
       }
       if (!cancelled) setHost({ uid: user.uid, ...result });
     })();
@@ -108,15 +91,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await signInWithPopup(getClientAuth(), googleProvider);
     } catch (e) {
       const code = (e as { code?: string }).code;
-      if (
-        code === "auth/popup-closed-by-user" ||
-        code === "auth/cancelled-popup-request"
-      )
-        return;
+      if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") return;
       if (code === "auth/unauthorized-domain") {
-        toast.error(
-          "This domain isn't allowed yet. Add it in Firebase → Authentication → Settings → Authorized domains.",
-        );
+        toast.error("This domain isn't allowed yet. Add it in Firebase → Authentication → Settings → Authorized domains.");
         return;
       }
       toast.error(e instanceof Error ? e.message : "Sign-in failed.");
@@ -132,11 +109,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const hostReason = known ? known.reason : null;
 
   return (
-    <AuthContext.Provider
-      value={{ user, loading, isHost, hostReason, signIn, signOut }}
-    >
-      {children}
-    </AuthContext.Provider>
+    <AuthContext.Provider value={{ user, loading, isHost, hostReason, signIn, signOut }}>{children}</AuthContext.Provider>
   );
 }
 

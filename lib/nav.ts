@@ -35,7 +35,14 @@ export const NAV_SECTIONS: NavSection[] = [
     ],
   },
   {
-    title: "Coming soon",
-    items: [{ href: "/split", label: "Split the bill", icon: Receipt, soon: true }],
+    title: "Budget",
+    items: [
+      {
+        href: "/split",
+        label: "Split the bill",
+        icon: Receipt,
+        isActive: (p) => p === "/split" || p.startsWith("/split/"),
+      },
+    ],
   },
 ];

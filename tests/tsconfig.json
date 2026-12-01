@@ -1,0 +1,11 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "baseUrl": "..",
+    "paths": {
+      "@/lib/firebase-admin": ["tests/fake-firebase-admin.ts"],
+      "@/*": ["./*"]
+    }
+  },
+  "include": ["./*.ts"]
+}

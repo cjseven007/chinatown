@@ -24,7 +24,7 @@ type RoomRow = { id: string; name: string; status: RoomStatus; createdAt: number
 const dateFmt = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short", year: "numeric" });
 
 export default function HostPage() {
-  const { user, loading, isHost } = useAuth();
+  const { user, loading, isHost, hostReason } = useAuth();
 
   let body: React.ReactNode;
   if (loading || (user && isHost === null)) {
@@ -38,8 +38,12 @@ export default function HostPage() {
   } else if (!isHost) {
     body = (
       <EmptyState icon={LockKeyhole} title="Hosts only">
-        Your account ({user.email}) can join rooms but not create them. Ask whoever runs the app to add your email to{" "}
-        <code className="rounded-xs bg-surface-container-highest px-1">ADMIN_EMAILS</code>.
+        <p>Your account can join rooms but not create them.</p>
+        {hostReason && (
+          <p className="mt-3 rounded-sm bg-surface-container-highest px-3 py-2 text-left body-small text-on-surface">
+            {hostReason}
+          </p>
+        )}
       </EmptyState>
     );
   } else {
